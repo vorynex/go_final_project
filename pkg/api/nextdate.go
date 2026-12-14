@@ -8,8 +8,6 @@ import (
 	"time"
 )
 
-const dateFormat = "20060102"
-
 func afterNow(date, now time.Time) bool {
 	y1, m1, d1 := date.Date()
 	y2, m2, d2 := now.Date()
