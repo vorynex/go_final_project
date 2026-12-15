@@ -94,3 +94,47 @@ func UpdateTask(task *Task) error {
 
 	return nil
 }
+
+func UpdateDate(next string, id string) error {
+	n, err := strconv.ParseInt(id, 10, 64)
+	if err != nil {
+		return fmt.Errorf("некорректный id: %w", err)
+	}
+
+	res, err := db.Exec(`UPDATE scheduler SET date = ? WHERE id = ?`, next, n)
+	if err != nil {
+		return err
+	}
+
+	count, err := res.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if count == 0 {
+		return fmt.Errorf("задача не найдена")
+	}
+
+	return nil
+}
+
+func DeleteTask(id string) error {
+	n, err := strconv.ParseInt(id, 10, 64)
+	if err != nil {
+		return fmt.Errorf("некорректный id: %w", err)
+	}
+
+	res, err := db.Exec(`DELETE FROM scheduler WHERE id = ?`, n)
+	if err != nil {
+		return err
+	}
+
+	count, err := res.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if count == 0 {
+		return fmt.Errorf("задача не найдена")
+	}
+
+	return nil
+}
