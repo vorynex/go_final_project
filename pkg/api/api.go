@@ -3,6 +3,7 @@ package api
 import (
 	"encoding/json"
 	"fmt"
+	"log"
 	"net/http"
 	"time"
 )
@@ -17,9 +18,12 @@ func Init() {
 	http.HandleFunc("/api/task/done", auth(doneTaskHandler))
 }
 
-func writeJson(w http.ResponseWriter, data any) {
+func writeJson(w http.ResponseWriter, status int, data any) {
 	w.Header().Set("Content-Type", "application/json; charset=UTF-8")
-	json.NewEncoder(w).Encode(data)
+	w.WriteHeader(status)
+	if err := json.NewEncoder(w).Encode(data); err != nil {
+		log.Printf("ошибка сериализации JSON: %v", err)
+	}
 }
 
 func taskHandler(w http.ResponseWriter, r *http.Request) {
@@ -33,7 +37,7 @@ func taskHandler(w http.ResponseWriter, r *http.Request) {
 	case http.MethodDelete:
 		deleteTaskHandler(w, r)
 	default:
-		writeJson(w, map[string]string{"error": "метод не поддерживается"})
+		writeJson(w, http.StatusMethodNotAllowed, map[string]string{"error": "метод не поддерживается"})
 	}
 }
 
@@ -54,14 +58,14 @@ func nextDayHandler(w http.ResponseWriter, r *http.Request) {
 	} else {
 		now, err = time.Parse(dateFormat, nowStr)
 		if err != nil {
-			fmt.Fprint(w, "некорректная дата now")
+			http.Error(w, "некорректная дата now", http.StatusBadRequest)
 			return
 		}
 	}
 
 	nextDate, err := NextDate(now, dateStr, repeatStr)
 	if err != nil {
-		fmt.Fprint(w, err.Error())
+		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 

@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/json"
 	"fmt"
+	"log"
 	"net/http"
 	"os"
 	"time"
@@ -13,7 +14,7 @@ import (
 
 func signinHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		writeJson(w, map[string]string{"error": "метод не поддерживается"})
+		writeJson(w, http.StatusMethodNotAllowed, map[string]string{"error": "метод не поддерживается"})
 		return
 	}
 
@@ -21,13 +22,13 @@ func signinHandler(w http.ResponseWriter, r *http.Request) {
 		Password string `json:"password"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&creds); err != nil {
-		writeJson(w, map[string]string{"error": "ошибка десериализации JSON"})
+		writeJson(w, http.StatusBadRequest, map[string]string{"error": "ошибка десериализации JSON"})
 		return
 	}
 
 	pass := os.Getenv("TODO_PASSWORD")
 	if pass == "" || creds.Password != pass {
-		writeJson(w, map[string]string{"error": "Неверный пароль"})
+		writeJson(w, http.StatusUnauthorized, map[string]string{"error": "Неверный пароль"})
 		return
 	}
 
@@ -39,11 +40,12 @@ func signinHandler(w http.ResponseWriter, r *http.Request) {
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
 	signed, err := token.SignedString([]byte(pass))
 	if err != nil {
-		writeJson(w, map[string]string{"error": err.Error()})
+		log.Printf("ошибка создания JWT: %v", err)
+		writeJson(w, http.StatusInternalServerError, map[string]string{"error": "Внутренняя ошибка"})
 		return
 	}
 
-	writeJson(w, map[string]string{"token": signed})
+	writeJson(w, http.StatusOK, map[string]string{"token": signed})
 }
 
 func auth(next http.HandlerFunc) http.HandlerFunc {

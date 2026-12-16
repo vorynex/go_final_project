@@ -2,10 +2,12 @@ package db
 
 import (
 	"database/sql"
-	"fmt"
+	"errors"
 	"strconv"
 	"time"
 )
+
+var ErrInvalidID = errors.New("некорректный id")
 
 type Task struct {
 	ID      int64  `json:"id,string"`
@@ -64,7 +66,7 @@ func Tasks(limit int, search string) ([]*Task, error) {
 func GetTask(id string) (*Task, error) {
 	n, err := strconv.ParseInt(id, 10, 64)
 	if err != nil {
-		return nil, fmt.Errorf("некорректный id: %w", err)
+		return nil, ErrInvalidID
 	}
 
 	var t Task
@@ -89,7 +91,7 @@ func UpdateTask(task *Task) error {
 		return err
 	}
 	if count == 0 {
-		return fmt.Errorf("incorrect id for updating task")
+		return sql.ErrNoRows
 	}
 
 	return nil
@@ -98,7 +100,7 @@ func UpdateTask(task *Task) error {
 func UpdateDate(next string, id string) error {
 	n, err := strconv.ParseInt(id, 10, 64)
 	if err != nil {
-		return fmt.Errorf("некорректный id: %w", err)
+		return ErrInvalidID
 	}
 
 	res, err := db.Exec(`UPDATE scheduler SET date = ? WHERE id = ?`, next, n)
@@ -111,7 +113,7 @@ func UpdateDate(next string, id string) error {
 		return err
 	}
 	if count == 0 {
-		return fmt.Errorf("задача не найдена")
+		return sql.ErrNoRows
 	}
 
 	return nil
@@ -120,7 +122,7 @@ func UpdateDate(next string, id string) error {
 func DeleteTask(id string) error {
 	n, err := strconv.ParseInt(id, 10, 64)
 	if err != nil {
-		return fmt.Errorf("некорректный id: %w", err)
+		return ErrInvalidID
 	}
 
 	res, err := db.Exec(`DELETE FROM scheduler WHERE id = ?`, n)
@@ -133,7 +135,7 @@ func DeleteTask(id string) error {
 		return err
 	}
 	if count == 0 {
-		return fmt.Errorf("задача не найдена")
+		return sql.ErrNoRows
 	}
 
 	return nil
